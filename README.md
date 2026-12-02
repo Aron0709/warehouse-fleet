@@ -95,7 +95,7 @@ runs: 36, total charging trips: 487, lowest battery seen: 20.2%, total collision
 - **5 and 10 robots cannot keep up with 900 orders/hour.** The backlog grows (285 to 293 orders left at 5 robots, 140 to 164 at 10), so latency in those rows is dominated by queueing. **20 robots meet demand**: 872 to 884 completed per hour against 900 arriving, with a backlog of 8 to 10.
 - **CBS pays off when traffic is the bottleneck.** At 10 robots, CBS w=1.2 completes **607 to 612 orders/h vs 568 to 572** for prioritized planning (about +7 %). At 20 robots, where both meet demand, CBS cuts mean order latency from **48 to 49 s to 42 s** (about −13 %, p90 72 to 73 s → 62 s). The cost is planner CPU: about 2 ms per replan for prioritized vs 36 to 43 ms for CBS w=1.2 at 20 robots.
 - **Optimal CBS is not practical at 20 robots in this map.** It exceeded its 0.5 s budget on 28 to 31 % of replans (prioritized took over) and gave no better results than w = 1.2, which fell back on only 3 to 4 %.
-- **Hungarian vs greedy allocation is a small effect here**: at most about +1 % throughput and a few seconds of latency. With a FIFO queue and one robot freeing up at a time, the batch assignment rarely sees more than one free robot. Hungarian would matter more with batched releases or a congestion-aware cost.
+- **Hungarian vs greedy allocation is a small effect here**: at most +2 % throughput (5 robots, 320 → 327/h) and at most 13 s less mean latency (10 robots with optimal CBS, where queueing dominates). With a FIFO queue and one robot freeing up at a time, the batch assignment rarely sees more than one free robot. Hungarian would matter more with batched releases or a congestion-aware cost.
 - Utilization at 20 robots is lower for CBS (0.52 to 0.54) than for prioritized (0.59 to 0.60) at the same throughput. CBS robots finish orders faster, so each robot spends less time "on a task".
 
 ### One-shot MAPF (planner quality in isolation)
@@ -119,7 +119,7 @@ These are 25 random start/goal instances per size on the same map, planned to th
 
 ![one-shot MAPF](media/oneshot_mapf.png)
 
-Prioritized planning always returned *a* solution here (it can fail; see the swap test), but its paths were 7 to 19 % longer than the lower bound. CBS stayed within 2 to 3 %. Optimal CBS solves only 3/25 of the 20-agent instances in 2 s, while w = 1.2 solves 22/25 with near-optimal cost.
+Prioritized planning always returned *a* solution here (it can fail; see the swap test), but its paths were 7 to 19 % longer than the lower bound. Optimal CBS stayed within 2 to 3 % and CBS w=1.2 within 2 to 5 %. Optimal CBS solves only 3/25 of the 20-agent instances in 2 s, while w = 1.2 solves 22/25 with near-optimal cost.
 
 
 ## What failed and how I fixed it
