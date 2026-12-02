@@ -1,0 +1,9 @@
+[   697s] n=20 cbs         hungarian seed=0 thr=882/h lat=43s plan=155.5ms fb=241/965 coll=0 wall=628s
+[   705s] n=20 cbs         greedy    seed=1 thr=878/h lat=42s plan=160.7ms fb=234/941 coll=0 wall=636s
+[   769s] n=20 cbs         greedy    seed=0 thr=886/h lat=44s plan=170.7ms fb=271/966 coll=0 wall=700s
+[   882s] n=20 bcbs        greedy    seed=0 thr=884/h lat=42s plan=36.2ms fb=30/983 coll=0 wall=177s
+[   901s] n=20 bcbs        greedy    seed=1 thr=878/h lat=41s plan=26.4ms fb=14/986 coll=0 wall=132s
+[   971s] n=20 bcbs        hungarian seed=1 thr=880/h lat=42s plan=30.4ms fb=31/962 coll=0 wall=70s
+[   976s] n=20 bcbs        hungarian seed=0 thr=876/h lat=42s plan=35.9ms fb=38/979 coll=0 wall=93s
+/opt/homebrew/Cellar/python@3.12/3.12.13_2/Frameworks/Python.framework/Versions/3.12/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

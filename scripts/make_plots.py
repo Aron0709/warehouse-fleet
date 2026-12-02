@@ -60,7 +60,7 @@ def lifelong(rows: list[dict], out: Path) -> str:
         ax.set_xlabel("fleet size (robots)", fontsize=8, color=INK2)
         _style(ax, title, yl)
     axes[0, 0].axhline(900, color=AXIS, lw=1, ls=":")
-    axes[0, 0].text(sizes[0], 910, "demand 900/h", fontsize=7, color=INK2, va="bottom")
+    axes[0, 0].text(sizes[-1], 885, "demand 900/h", fontsize=7, color=INK2, va="top", ha="right")
     h, lab = axes[0, 0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower center", ncol=3, fontsize=8, frameon=False)
     fig.suptitle("Lifelong warehouse simulation (30 simulated min, mean of seeds)",
@@ -69,7 +69,12 @@ def lifelong(rows: list[dict], out: Path) -> str:
     fig.savefig(out / "lifelong_metrics.png", dpi=130)
     plt.close(fig)
 
-    lines = ["| Robots | Planner | Allocator | Throughput (orders/h) | Mean latency (s) | "
+    mins = min(r["min_battery"] for r in rows)
+    charges = sum(r["charges"] for r in rows)
+    lines = [f"runs: {len(rows)}, total charging trips: {charges}, lowest battery seen: "
+             f"{mins:.1f}%, total collisions: {sum(r['collisions'] for r in rows)}, "
+             f"invalid moves: {sum(r['invalid_moves'] for r in rows)}", "",
+             "| Robots | Planner | Allocator | Throughput (orders/h) | Mean latency (s) | "
              "p90 latency (s) | Backlog at end | Utilization | Plan CPU mean / p95 (ms) | "
              "Fallback replans | Collisions |", "|" + "---|" * 11]
     for n in sizes:
@@ -128,9 +133,10 @@ def oneshot(rows: list[dict], out: Path) -> str:
 def main() -> None:
     out = Path("media")
     parts = []
-    if Path("results/lifelong.json").exists():
-        parts.append("## Lifelong\n\n" + lifelong(json.loads(
-            Path("results/lifelong.json").read_text()), out))
+    jl = Path("results/lifelong.jsonl")
+    if jl.exists():
+        rows = [json.loads(x) for x in jl.read_text().splitlines() if x.strip()]
+        parts.append("## Lifelong\n\n" + lifelong(rows, out))
     if Path("results/oneshot.json").exists():
         parts.append("## One-shot MAPF\n\n" + oneshot(json.loads(
             Path("results/oneshot.json").read_text()), out))

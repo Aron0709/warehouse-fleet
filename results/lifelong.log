@@ -1,0 +1,38 @@
+0 runs already done, 36 to go
+[   996s] n=20 cbs         greedy    seed=1 thr=878/h lat=43s plan=175.8ms fb=270/970 coll=0 wall=993s
+[  1136s] n=20 cbs         hungarian seed=0 thr=886/h lat=44s plan=200.3ms fb=320/961 coll=0 wall=1133s
+[  1152s] n=20 cbs         greedy    seed=0 thr=882/h lat=44s plan=203.3ms fb=325/963 coll=0 wall=1150s
+[  1289s] n=20 bcbs        greedy    seed=1 thr=878/h lat=41s plan=31.9ms fb=18/993 coll=0 wall=137s
+[  1369s] n=20 bcbs        greedy    seed=0 thr=878/h lat=43s plan=53.7ms fb=62/967 coll=0 wall=233s
+[  1421s] n=20 bcbs        hungarian seed=0 thr=880/h lat=42s plan=38.9ms fb=36/981 coll=0 wall=131s
+[  1442s] n=20 bcbs        hungarian seed=1 thr=880/h lat=42s plan=33.4ms fb=31/962 coll=0 wall=73s
+[  1472s] n=10 cbs         greedy    seed=0 thr=606/h lat=308s plan=41.0ms fb=29/651 coll=0 wall=51s
+[  1516s] n=10 cbs         greedy    seed=1 thr=612/h lat=235s plan=58.3ms fb=49/653 coll=0 wall=74s
+[  1519s] n=20 cbs         hungarian seed=1 thr=878/h lat=42s plan=153.8ms fb=225/956 coll=0 wall=523s
+[  1522s] n=20 prioritized greedy    seed=0 thr=880/h lat=49s plan=2.2ms fb=0/973 coll=0 wall=3s
+[  1525s] n=20 prioritized greedy    seed=1 thr=878/h lat=48s plan=2.2ms fb=0/955 coll=0 wall=3s
+[  1528s] n=20 prioritized hungarian seed=0 thr=884/h lat=48s plan=2.2ms fb=0/954 coll=0 wall=3s
+[  1530s] n=10 cbs         hungarian seed=0 thr=620/h lat=290s plan=50.6ms fb=39/646 coll=0 wall=58s
+[  1531s] n=20 prioritized hungarian seed=1 thr=872/h lat=48s plan=2.3ms fb=0/965 coll=0 wall=3s
+[  1551s] n=10 bcbs        greedy    seed=0 thr=604/h lat=301s plan=17.5ms fb=12/643 coll=0 wall=21s
+[  1555s] n=10 bcbs        greedy    seed=1 thr=610/h lat=238s plan=20.3ms fb=16/659 coll=0 wall=24s
+[  1569s] n=10 cbs         hungarian seed=1 thr=616/h lat=228s plan=51.8ms fb=35/648 coll=0 wall=52s
+[  1573s] n=10 bcbs        hungarian seed=0 thr=610/h lat=303s plan=22.5ms fb=19/661 coll=0 wall=21s
+[  1574s] n= 5 cbs         greedy    seed=0 thr=306/h lat=588s plan=7.2ms fb=3/505 coll=0 wall=5s
+[  1575s] n=10 bcbs        hungarian seed=1 thr=614/h lat=234s plan=20.9ms fb=15/659 coll=0 wall=20s
+[  1576s] n= 5 cbs         greedy    seed=1 thr=336/h lat=510s plan=4.2ms fb=1/515 coll=0 wall=3s
+[  1577s] n=10 prioritized greedy    seed=0 thr=562/h lat=347s plan=0.9ms fb=0/643 coll=0 wall=1s
+[  1577s] n= 5 cbs         hungarian seed=1 thr=340/h lat=503s plan=2.6ms fb=1/512 coll=0 wall=2s
+[  1578s] n=10 prioritized greedy    seed=1 thr=574/h lat=274s plan=0.8ms fb=0/633 coll=0 wall=1s
+[  1578s] n=10 prioritized hungarian seed=0 thr=574/h lat=326s plan=0.8ms fb=0/641 coll=0 wall=1s
+[  1579s] n=10 prioritized hungarian seed=1 thr=570/h lat=281s plan=0.9ms fb=0/631 coll=0 wall=1s
+[  1580s] n= 5 cbs         hungarian seed=0 thr=314/h lat=573s plan=8.5ms fb=5/504 coll=0 wall=6s
+[  1580s] n= 5 bcbs        greedy    seed=1 thr=336/h lat=511s plan=2.2ms fb=1/519 coll=0 wall=2s
+[  1581s] n= 5 bcbs        greedy    seed=0 thr=304/h lat=584s plan=4.8ms fb=2/499 coll=0 wall=3s
+[  1581s] n= 5 bcbs        hungarian seed=0 thr=314/h lat=578s plan=1.8ms fb=0/505 coll=0 wall=1s
+[  1582s] n= 5 prioritized greedy    seed=0 thr=300/h lat=594s plan=0.3ms fb=0/495 coll=0 wall=0s
+[  1582s] n= 5 prioritized greedy    seed=1 thr=322/h lat=526s plan=0.3ms fb=0/512 coll=0 wall=0s
+[  1582s] n= 5 prioritized hungarian seed=0 thr=304/h lat=586s plan=0.3ms fb=0/498 coll=0 wall=0s
+[  1582s] n= 5 prioritized hungarian seed=1 thr=326/h lat=516s plan=0.3ms fb=0/509 coll=0 wall=0s
+[  1582s] n= 5 bcbs        hungarian seed=1 thr=340/h lat=504s plan=2.9ms fb=0/517 coll=0 wall=2s
+wrote results/lifelong.json (36 runs) in 1582s
