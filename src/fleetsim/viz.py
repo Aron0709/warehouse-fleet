@@ -62,8 +62,6 @@ def render_gif(
     images: list[Image.Image] = []
     prev_pos: list[int] | None = None
     collisions = 0
-    n_done0 = frames[0].completed
-    t0 = frames[0].t
     for fr in frames:
         if prev_pos is not None:
             collisions += check_paths(wh.rows, np.array([prev_pos, fr.positions])).n_collisions
@@ -101,13 +99,13 @@ def render_gif(
             # battery bar under the robot
             ax.add_patch(plt.Rectangle((x - 0.4, y + 0.45), 0.8 * batt / 100, 0.12,
                                        color="#27ae60" if batt > 30 else "#eb5757", zorder=6))
-        hours = max(1, fr.t - t0) / 3600
-        rate = (fr.completed - n_done0) / hours if fr.t - t0 >= 60 else float("nan")
+        # cumulative throughput since the start of the simulation (not the clip)
+        rate = fr.completed / (fr.t / 3600) if fr.t >= 60 else float("nan")
         busy = sum(s in ("to_pick", "picking", "to_drop", "dropping") for s in fr.states)
         fig.text(0.01, 0.985, title, fontsize=8.5, weight="bold", va="top")
         fig.text(0.01, 0.935,
                  f"t = {fr.t:4d} s   orders done: {fr.completed:3d}   queue: {fr.queue:2d}   "
-                 f"busy: {busy}/{len(fr.states)}   rate: "
+                 f"busy: {busy}/{len(fr.states)}   avg rate: "
                  f"{'--' if np.isnan(rate) else f'{rate:.0f}/h'}   collisions: {collisions}",
                  fontsize=7, va="top", family="monospace")
         handles = [plt.Line2D([], [], marker="o", ls="", color=c, label=STATE_LABELS[k],

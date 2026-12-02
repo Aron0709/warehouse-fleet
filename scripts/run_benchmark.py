@@ -37,13 +37,27 @@ def main() -> None:
                       order_rate=a.rate, planner_time_limit=a.time_limit)
             for n, pl, al, s in product(a.sizes, a.planners, a.allocators, a.seeds)]
     cfgs.sort(key=lambda c: -COST[c.planner] * c.n_robots ** 2)
+    # incremental: every finished run is appended to <out>.jsonl so an interrupted
+    # sweep can resume without redoing finished runs
+    partial = Path(a.out + "l")
+    partial.parent.mkdir(parents=True, exist_ok=True)
+    rows = [json.loads(x) for x in partial.read_text().splitlines()] if partial.exists() else []
+
+    def key(c: dict) -> tuple:
+        return (c["n_robots"], c["planner"], c["allocator"], c["seed"], c["duration"],
+                c["order_rate"], c["planner_time_limit"])
+
+    done = {key(r["config"]) for r in rows}
+    cfgs = [c for c in cfgs if key(vars(c)) not in done]
+    print(f"{len(done)} runs already done, {len(cfgs)} to go", flush=True)
     t0 = time.time()
-    rows = []
     with ProcessPoolExecutor(a.workers) as ex:
         futs = {ex.submit(job, c): c for c in cfgs}
         for f in as_completed(futs):
             r = f.result()
             rows.append(r)
+            with partial.open("a") as fh:
+                fh.write(json.dumps(r) + "\n")
             c = r["config"]
             print(f"[{time.time() - t0:6.0f}s] n={c['n_robots']:2d} {c['planner']:11s} "
                   f"{c['allocator']:9s} seed={c['seed']} thr={r['throughput_per_hour']:.0f}/h "
