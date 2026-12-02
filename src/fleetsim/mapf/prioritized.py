@@ -46,7 +46,7 @@ def prioritized_plan(
     seed: int = 0,
     time_limit: float = 1.0,
 ) -> PlanResult:
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     n = len(starts)
     holds = list(holds) if holds is not None else [0] * n
     order = list(order) if order is not None else default_order(wh, starts, goals, holds)
@@ -66,12 +66,12 @@ def prioritized_plan(
             reserve(table, res[0], horizon)
         if failed is None:
             return PlanResult([p for p in paths if p is not None], cost, attempt,
-                              time.perf_counter() - t0, "prioritized")
-        if time.perf_counter() - t0 > time_limit:
+                              time.process_time() - t0, "prioritized")
+        if time.process_time() - t0 > time_limit:
             break
         # restart: promote the failed agent; shuffle the rest after a few tries
         rest = [i for i in order if i != failed]
         if attempt >= 2:
             rng.shuffle(rest)
         order = [failed, *rest]
-    return PlanResult(None, 0.0, max_restarts, time.perf_counter() - t0, "prioritized")
+    return PlanResult(None, 0.0, max_restarts, time.process_time() - t0, "prioritized")

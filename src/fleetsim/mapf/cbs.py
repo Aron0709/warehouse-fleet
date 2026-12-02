@@ -88,6 +88,9 @@ def cbs(
 ) -> PlanResult:
     """Solve MAPF with CBS.
 
+    ``time_limit`` and the reported runtime are process CPU seconds, so results do not
+    depend on how busy the machine is.
+
     Args:
         suboptimality: w >= 1. With w == 1 this is optimal CBS (sum of costs). With
             w > 1 the high level expands, among nodes whose cost is within w x the
@@ -98,7 +101,7 @@ def cbs(
         prioritize_conflicts: split cardinal conflicts first, then semi-cardinal,
             classified with MDDs (ICBS, Boyarski et al. 2015).
     """
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     n = len(starts)
     holds = list(holds) if holds is not None else [0] * n
     root_cons = [Constraints() for _ in range(n)]
@@ -108,7 +111,7 @@ def cbs(
         cat = _cat(paths, -1, horizon) if paths else None
         res = space_time_astar(wh, starts[i], goals[i], root_cons[i], horizon, holds[i], cat)
         if res is None:
-            return PlanResult(None, 0.0, 0, time.perf_counter() - t0, "cbs")
+            return PlanResult(None, 0.0, 0, time.process_time() - t0, "cbs")
         paths.append(res[0])
         costs.append(res[1])
     root = _Node(root_cons, paths, costs, count_conflicts(paths, horizon))
@@ -159,7 +162,7 @@ def cbs(
     expanded = 0
     lo = 0  # index of first non-closed entry in open_sorted
     while True:
-        if time.perf_counter() - t0 > time_limit or expanded >= max_nodes:
+        if time.process_time() - t0 > time_limit or expanded >= max_nodes:
             break
         while lo < len(open_sorted) and open_sorted[lo][1] in closed:
             lo += 1
@@ -184,7 +187,7 @@ def cbs(
         closed.add(nid)
         conflict = choose(node)
         if conflict is None:
-            return PlanResult(node.paths, node.cost, expanded, time.perf_counter() - t0, "cbs")
+            return PlanResult(node.paths, node.cost, expanded, time.process_time() - t0, "cbs")
         expanded += 1
         children: list[_Node] = []
         adopted = False
@@ -217,4 +220,4 @@ def cbs(
         if not adopted:
             for child in children:
                 push(child)
-    return PlanResult(None, 0.0, expanded, time.perf_counter() - t0, "cbs")
+    return PlanResult(None, 0.0, expanded, time.process_time() - t0, "cbs")
