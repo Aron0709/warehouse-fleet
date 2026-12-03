@@ -32,7 +32,7 @@ def main() -> None:
                 else:
                     r = cbs(wh, s, g, time_limit=a.time_limit,
                             suboptimality=1.2 if name == "bcbs" else 1.0)
-                coll = check_paths(wh.rows, r.paths).n_collisions if r.ok else None
+                coll = check_paths(wh.rows, r.paths).n_collisions if r.paths is not None else None
                 rows.append(dict(n=n, instance=k, planner=name, ok=r.ok, cost=r.cost,
                                  lower_bound=lb, runtime_s=r.runtime_s, nodes=r.expanded,
                                  collisions=coll))

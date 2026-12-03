@@ -1,0 +1,2 @@
+instance k=1: robot 3 dies at t=6; naive: collisions=4 deadlock=False done=19/19 makespan=27, reactive: collisions=0 deadlock=True done=16/19 makespan=None, btpg_repair: collisions=0 deadlock=False done=19/19 makespan=25
+wrote media/robust_mujoco.gif (123 frames, 0.69 MB), media/robust_mujoco_frame.png

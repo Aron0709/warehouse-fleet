@@ -20,6 +20,7 @@ This is a small, readable reimplementation of the core loop of an AMR fleet mana
 | **Battery** | Each move costs 0.1 %. Below 30 % a robot returns to its own charger and charges at 0.5 %/s until it reaches 80 %. |
 | **Path planning (MAPF)** | **Space-time A\*** low level, with vertex and edge (swap) constraints, a service-dwell "hold" and a conflict-avoidance table. **Prioritized planning** (reservation table) is the baseline. **CBS** is the main method, with bypass, MDD-based cardinal conflict prioritisation (ICBS), and an optional bounded-suboptimal focal search (w ≥ 1). |
 | **Lifelong execution** | Rolling-Horizon Collision Resolution (RHCR): every robot is replanned jointly, but conflicts are resolved only for the next W = 10 s. Replanning happens whenever a robot gets a new goal, and at least every 5 s. The fallback chain is CBS → prioritized → everyone waits, and the last step is trivially collision-free. |
+| **Robust execution** | Delay and breakdown injection. Naive clock-driven execution vs. **Temporal Plan Graph / ADG** execution, BTPG-style online passing-order switching, and **local repair** around broken robots. Shown in a 3D MuJoCo render (see below). |
 | **Verification** | `check_paths` works from raw (x, y) coordinates and shares no code with the planners. It checks vertex collisions, swap collisions, teleports and obstacle hits on the **executed** trajectory of every run. |
 
 ## Architecture
@@ -122,7 +123,95 @@ These are 25 random start/goal instances per size on the same map, planned to th
 Prioritized planning always returned *a* solution here (it can fail; see the swap test), but its paths were 7 to 19 % longer than the lower bound. Optimal CBS stayed within 2 to 3 % and CBS w=1.2 within 2 to 5 %. Optimal CBS solves only 3/25 of the 20-agent instances in 2 s, while w = 1.2 solves 22/25 with near-optimal cost.
 
 
-## What failed and how I fixed it
+## Robust execution: delays, breakdowns, TPG / BTPG
+
+![naive vs stop-if-blocked vs BTPG + local repair, 3D MuJoCo](media/robust_mujoco.gif)
+
+*Rendered in MuJoCo. The same 20-robot CBS plan is run three times under the same disturbance: per-step delays with p = 0.05, and robot 3 (red) breaks down for good at t = 6. **Left:** naive clock-driven execution drives other robots through the dead robot and through each other (red spheres mark collisions). **Middle:** the same plan with a "don't enter an occupied cell" rule never collides, but it deadlocks with 16 of 19 live robots delivered. **Right:** BTPG execution with local repair. Robots move only when their dependencies are done, and the robots stuck behind the dead one are replanned around it. Result: 0 collisions and 19/19 delivered. The counters are recomputed from the executed trajectories by the independent checker. Reproduce with `python scripts/make_mujoco_gif.py`.*
+
+### The problem
+
+A MAPF plan is a list of timed paths. It is collision-free only if every robot is exactly where the plan says at every tick. Real robots slip, wait for a person in the aisle, or stop with a fault. If you replay the plan by the clock (open loop), one late robot is enough to put two robots in the same cell. The usual quick fix is "don't drive into an occupied cell". That removes collisions, but robots then block each other head-on in 1-wide aisles and stop for good.
+
+### What I built (`src/fleetsim/execution/`)
+
+| Piece | What it does |
+|---|---|
+| **Disturbances** (`disturbances.py`) | Silent per-step delays: each robot independently fails to make its move with probability p. Reported breakdowns: robot r stops at tick s for d ticks, or forever. Everything is pre-sampled into masks, so **every policy faces exactly the same bad luck**. |
+| **Naive (clock)** | Each robot replays its own timed path and advances one plan step per tick unless it is delayed. Nobody coordinates. |
+| **Naive + stop-if-blocked** | The same, but a robot never enters an occupied cell (following a robot that leaves in the same tick is allowed, swaps are not). |
+| **TPG / ADG** (`tpg.py`, Hönig et al. 2016/2019) | Paths are compressed to the sequence of cells each robot visits, so waits disappear. Type-1 edges keep each robot's moves in order. A type-2 edge says: if robot i visits cell v before robot j does in the plan, j may enter v only after i has left it. A robot moves when all incoming edges are satisfied. Same-tick following and the plan's own synchronous rotations are allowed (greatest-fixpoint move set). Swaps are rejected explicitly as a second line of defence. |
+| **BTPG-style switching** | Type-2 edges are stored **pairwise** (every pair of visits to a cell, not only consecutive visits), so every passing order can be flipped on its own. If robot j is ready, the robot i it waits for has not reached the cell yet, and j will leave the cell again (it is not j's parking spot), the pair is reversed first-come-first-served. The reversal is kept only if a DFS finds no new cycle in the graph, because a cycle would be a deadlock. A switch is applied only when every ordering that blocks j can be reversed. |
+| **Local repair** | After a robot has reported a fault for 5 ticks, it is treated as an obstacle. The current TPG is rolled forward in a dry run, with no delays and the broken robot frozen. Robots that finish in the dry run keep that trajectory unchanged. Only the robots that would get stuck are replanned, with space-time A* against everyone else's fixed trajectories, on a map where the broken robot's cell is a wall (up to 5 prioritized restarts). A new TPG is then built from the merged plan. If that fails: global CBS w=1.2 (1 CPU-s), then prioritized planning. If everything fails: retry 5 ticks later, because the jam may have moved by then. When a frozen robot recovers, it is replanned the same way. |
+
+The safety argument for TPG/BTPG has two parts. All visits to a cell are totally ordered, because every pair has an edge. A robot enters a cell only after every earlier visitor has left, and no later visitor can enter before it leaves. This holds for any delays. Liveness comes from acyclicity: each switch is cycle-checked, and the initial graph comes from a collision-free plan. `test_property_tpg_execution_never_collides` (Hypothesis, 150 random cases per run: 2 to 14 robots, p ∈ [0, 0.6], none/transient/permanent breakdowns, all four TPG variants) checks the executed trajectories with the independent checker. It also asserts that no run deadlocks unless a robot breaks down permanently.
+
+### Evaluation
+
+`scripts/run_robust.py` sweeps 10, 20 and 30 robots. For each size it uses 20 random start/goal instances on the 31 × 15 warehouse. Each instance is planned once with CBS w=1.2 (2 CPU-s), with prioritized planning as the fallback: 45 instances were solved by CBS and 15 by prioritized planning. The sweep crosses delay p ∈ {0, 0.05, 0.1, 0.2, 0.3} with three scenarios (no breakdown, one robot down for 30 ticks, one robot down for good) and 2 disturbance seeds. That gives **1,800 disturbance samples, each executed by all 6 policies (10,800 executions)**. Raw rows are in `results/robust.jsonl` and tables in `results/robust_tables.md`, generated by `scripts/make_robust_report.py`. A run counts as "deadlocked" if it stopped (40 ticks without movement, with no temporary breakdown pending) while a live robot could still have reached its goal. In 36 permanent-breakdown samples, the dead robot walled in some other robot's goal, for example by dying on that goal cell. Those robots are excluded for every policy alike.
+
+**Safety and liveness** (pooled over robot counts and p):
+
+| Breakdown | Method | Runs with a collision | Collisions / run | Runs deadlocked | Live robots delivered |
+|---|---|---|---|---|---|
+| none | Naive (clock) | 73.0% | 16.11 | 0.0% | 100.0% |
+| none | Naive + stop-if-blocked | 0.0% | 0.00 | 61.8% | 75.2% |
+| none | TPG / BTPG (± repair) | 0.0% | 0.00 | 0.0% | 100.0% |
+| 30-tick | Naive (clock) | 87.5% | 18.14 | 0.0% | 100.0% |
+| 30-tick | Naive + stop-if-blocked | 0.0% | 0.00 | 75.0% | 73.1% |
+| 30-tick | TPG / BTPG (± repair) | 0.0% | 0.00 | 0.0% | 100.0% |
+| permanent | Naive (clock) | 85.5% | 17.46 | 0.0% | 100.0% |
+| permanent | Naive + stop-if-blocked | 0.0% | 0.00 | 77.7% | 72.2% |
+| permanent | TPG | 0.0% | 0.00 | 71.3% | 86.1% |
+| permanent | BTPG | 0.0% | 0.00 | 67.5% | 87.3% |
+| permanent | TPG + repair | 0.0% | 0.00 | **0.0%** | **100.0%** |
+| permanent | BTPG + repair | 0.0% | 0.00 | **0.0%** | **100.0%** |
+
+Across all 7,200 TPG-family executions the independent checker found **0 vertex and 0 swap collisions**. ("Delivered 100 %" for naive means robots drove *through* each other to get there.)
+
+**Cost of safety vs delay probability and fleet size** (no breakdown; makespan / planned makespan; full table in `results/robust_tables.md`):
+
+| Robots | p | Naive collisions / run | Stop-if-blocked deadlocked | Naive makespan | TPG makespan | BTPG makespan | BTPG switches / run |
+|---|---|---|---|---|---|---|---|
+| 10 | 0.05 | 2.23 | 30.0% | 1.049 | 1.060 | 1.061 | 0.25 |
+| 10 | 0.3 | 4.05 | 55.0% | 1.429 | 1.454 | 1.453 | 0.38 |
+| 20 | 0.05 | 9.70 | 80.0% | 1.047 | 1.055 | 1.055 | 1.60 |
+| 20 | 0.3 | 21.27 | 100.0% | 1.469 | 1.545 | 1.540 | 1.88 |
+| 30 | 0.05 | 27.02 | 100.0% | 1.056 | 1.084 | 1.082 | 3.98 |
+| 30 | 0.3 | 58.17 | 100.0% | 1.462 | 1.613 | 1.604 | 5.55 |
+
+![collisions, deadlocks and makespan vs delay probability](media/robust_delay.png)
+
+**Breakdowns** (sum of costs = sum of completion times / planned; only samples in which that method finished):
+
+| Robots | Breakdown | TPG delivered | BTPG delivered | TPG+repair delivered | BTPG+repair delivered | TPG SoC ratio | BTPG + repair SoC ratio | Repairs needing global replan |
+|---|---|---|---|---|---|---|---|---|
+| 10 | 30-tick | 100% | 100% | 100% | 100% | 1.464 | 1.401 | 0 / 400 |
+| 20 | 30-tick | 100% | 100% | 100% | 100% | 1.432 | 1.326 | 13 / 400 |
+| 30 | 30-tick | 100% | 100% | 100% | 100% | 1.512 | 1.372 | 65 / 411 |
+| 10 | permanent | 93.0% | 93.9% | 100% | 100% | – | – | 0 / 200 |
+| 20 | permanent | 88.4% | 89.3% | 100% | 100% | – | – | 6 / 208 |
+| 30 | permanent | 82.5% | 83.9% | 100% | 100% | – | – | 31 / 208 |
+
+![deadlock rate under breakdowns](media/robust_breakdown.png)
+
+**Reading the results honestly:**
+- **Open-loop execution is not safe even at small delays.** With 30 robots and a 5 % per-step delay, the naive executor averaged 27 collision events per run. The obvious "don't drive into an occupied cell" patch removes the collisions but deadlocked in **100 %** of those runs.
+- **TPG makes execution collision-free and deadlock-free under any delay. The price is a few percent of makespan.** Naive replay finishes sooner only because it ignores conflicts: at 20 robots and p = 0.1 its makespan ratio is 1.133 vs 1.153 for TPG, at 30 robots and p = 0.3 it is 1.462 vs 1.613. That gap is the waiting that naive execution skips by colliding.
+- **The BTPG-style switching barely helps on this benchmark.** Its biggest gain is 0.6 % of makespan (30 robots, p = 0.3: 1.613 → 1.604), with 0.05 to 5.6 switches per run. Most blocked situations in this map are aisle passes, which cannot be switched: reversing them closes a cycle, or the waiting robot's next cell is its parking spot. Under a permanent breakdown without repair, BTPG lets slightly more robots slip past before the dead robot locks the graph (deadlocked runs 71.3 % → 67.5 %). At 30 robots and p = 0 it even made the makespan 0.4 % worse than TPG (1.004 vs 1.000), because first-come-first-served is a greedy rule.
+- **A permanent breakdown is what really breaks TPG.** Every robot ordered after the dead robot at its cell waits forever: 71 % of runs deadlocked. **Local repair fixes all of them** (0 deadlocks, 100 % of reachable goals delivered). On average it replans only 2.2 robots per repair attempt, and only 228 of 3,640 repairs needed a global replan. Under a 30-tick breakdown, repair also cuts the delay imposed on everyone else: sum-of-costs ratio 1.512 → 1.372 at 30 robots. The broken robot itself still loses 30 ticks, so the makespan ratio barely moves (1.851 for TPG vs 1.835 to 1.846 with repair).
+- **Cost:** TPG/BTPG execution takes 2 to 9 CPU-ms per run. The repair variants take 13 ms per run at 10 robots and about 300 ms per run at 30 robots. That is dominated by the occasional global CBS fallback with its 1 s budget.
+
+### What failed and how I fixed it (robust execution)
+
+1. **My first BTPG never switched anything.** Across my first 18 test runs it made 0 switches. I logged every blocked robot in a 20-robot run with p = 0.1. There were 22 situations where a robot was held back by exactly one robot that had not yet arrived. In 15 of those cases the cell was the waiting robot's *goal*, so it would park there and the other robot could never pass. In the remaining 7, reversing the edge closed a cycle (a head-on pass in an aisle). Both refusals are correct. I relaxed the rule from "exactly one blocker" to "every blocker can be reversed, otherwise undo all". Switches went from 0 to up to 5.6 per run, but the makespan gain stayed below 1 %. I report that as measured rather than tuning the benchmark until BTPG wins. A real BTPG-max (offline maximisation of bidirectional pairs) is still to do.
+2. **Two cells of the first sweep had identical numbers.** The 10-robot rows for p = 0.1 and p = 0.2 both showed 2.88 naive collisions per run and 35 % deadlocks. My seed formula `10·seed + 100·p` mapped (seed 1, p = 0.1) and (seed 0, p = 0.2) to the same RNG stream and the same breakdown. I changed it to a collision-free seed layout and reran the whole sweep. All numbers above come from the rerun.
+3. **"Local repair still deadlocks 5 % of permanent-breakdown runs."** That was the first sweep's result, and it had two causes. In 46 of 57 cases the robot had died *on another robot's goal cell*. No policy can deliver that robot, so the analysis now detects walled-in goals (by BFS with the dead robots as walls) and excludes them for every method alike. The other 11 were 30-robot jams where the local prioritized replan, the global CBS and the prioritized fallback all failed at the moment of the fault. I added prioritized restarts (the failed robot is promoted) and a retry every 5 ticks, because the jam keeps moving. All 7 reproduced cases then succeeded, and the rerun has 0 deadlocks (44 repair attempts failed, and a later retry succeeded every time).
+4. **The broken robot was off-camera in the first 3D render.** It had died in the rightmost column, which the camera clipped. Per-frame GIF palettes also turned the robot colours grey-brown by the end. The camera now frames the whole floor, the GIF uses one shared palette, and the case search requires that the naive run actually drives into the dead robot and that the breakdown is away from the map edge.
+
+Limitations: one-shot instances, not the lifelong RHCR loop. Delays are i.i.d. per step. Following in the same tick is allowed, as in the planners and the checker. A stricter "cell must already be empty" model would make TPG slower. There is no WinkTPG-style continuous-time / kinodynamic execution.
+
+## What failed and how I fixed it (planning)
 
 These are real problems I hit while building this, with numbers from the runs where they showed up.
 
@@ -152,9 +241,14 @@ python scripts/run_benchmark.py --workers 3  # lifelong sweep -> results/lifelon
 python scripts/run_oneshot.py               # one-shot MAPF  -> results/oneshot.json
 python scripts/make_plots.py                # media/*.png + results/tables.md
 python scripts/make_gif.py                  # media/fleet.gif + media/fleet_frame.png
+
+python scripts/run_robust.py                # delay/breakdown sweep -> results/robust.jsonl
+python scripts/make_robust_report.py        # results/robust_tables.md + media/robust_*.png
+pip install -e ".[sim3d]"                   # MuJoCo (optional; MUJOCO_GL=egl on headless Linux)
+python scripts/make_mujoco_gif.py           # media/robust_mujoco.gif
 ```
 
-Layout: `src/fleetsim/{warehouse,orders,allocation,sim,viz,cli}.py`, `src/fleetsim/mapf/{astar,prioritized,cbs,mdd,checker,common}.py`, tests in `tests/`, experiment drivers in `scripts/`, raw results in `results/`.
+Layout: `src/fleetsim/{warehouse,orders,allocation,sim,viz,viz3d,cli}.py`, `src/fleetsim/mapf/{astar,prioritized,cbs,mdd,checker,common}.py`, `src/fleetsim/execution/{disturbances,tpg,executors}.py`, tests in `tests/`, experiment drivers in `scripts/`, raw results in `results/`.
 
 ## Next steps
 
@@ -163,7 +257,7 @@ Layout: `src/fleetsim/{warehouse,orders,allocation,sim,viz,cli}.py`, `src/fleets
 - **PBS** (priority-based search) as a third lifelong planner. RHCR reports it as the strongest choice for dense warehouses.
 - **Station queueing**: approach lanes at the pack stations instead of dead-end bays, which are the main congestion point.
 - **Allocation that sees congestion**: an auction or a Hungarian cost that adds expected waiting at the station to travel distance.
-- Continuous-time execution with robot kinematics and delay robustness (k-robust CBS / action dependency graphs).
+- Robust execution: offline **BTPG-max** edge selection, continuous-time **WinkTPG**-style execution with kinematics, and TPG execution inside the lifelong RHCR loop (currently one-shot instances only).
 
 ## License
 

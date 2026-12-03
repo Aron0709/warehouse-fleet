@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fleetsim"
 version = "0.1.0"
-description = "Multi-robot warehouse fleet simulator: task allocation + multi-agent path finding (CBS, prioritized space-time A*)"
+description = "Multi-robot warehouse fleet simulator: task allocation, multi-agent path finding (CBS, prioritized space-time A*) and delay-robust plan execution (TPG/BTPG)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Aron0709" }]
@@ -14,7 +14,8 @@ dependencies = ["numpy>=1.24", "scipy>=1.10"]
 
 [project.optional-dependencies]
 viz = ["matplotlib>=3.7", "pillow>=10"]
-dev = ["pytest>=7", "ruff>=0.4", "mypy>=1.8", "matplotlib>=3.7", "pillow>=10"]
+sim3d = ["mujoco>=3.1", "pillow>=10"]
+dev = ["pytest>=7", "hypothesis>=6", "ruff>=0.4", "mypy>=1.8", "matplotlib>=3.7", "pillow>=10"]
 
 [project.scripts]
 fleetsim = "fleetsim.cli:main"
