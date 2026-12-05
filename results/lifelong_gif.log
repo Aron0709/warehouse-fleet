@@ -1,0 +1,5 @@
+tpg: 415 orders in 3600 s (415/h), collisions 0, deadlocks 3, waiting 0.630, breakdowns 48
+btpg_max: 517 orders in 3600 s (517/h), collisions 0, deadlocks 3, waiting 0.577, breakdowns 48
+wink_bmax: 1213 orders in 3600 s (1213/h), collisions 0, deadlocks 0, waiting 0.045, breakdowns 48
+clip starts at t = 2435 (TPG: longest jam 181 ticks ends at t = 2646)
+wrote media/lifelong_mujoco.gif (240 frames, 1.21 MB), media/lifelong_mujoco_frame.png

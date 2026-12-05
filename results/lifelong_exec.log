@@ -1,0 +1,72 @@
+[      2s] n=10 p=0.05 seed=0 tpg        thr= 497.0/h lat=1298.3s coll=0 deadlocks=0 freeze=4 replans=266 wait=0.228 wall=2s
+[      3s] n=10 p=0.05 seed=0 btpg       thr= 487.0/h lat=1305.8s coll=0 deadlocks=0 freeze=4 replans=267 wait=0.240 wall=1s
+[      5s] n=10 p=0.05 seed=0 btpg_max   thr= 495.0/h lat=1292.3s coll=0 deadlocks=0 freeze=4 replans=265 wait=0.229 wall=2s
+[      9s] n=10 p=0.05 seed=0 async_tpg  thr= 642.0/h lat=1111.7s coll=0 deadlocks=0 freeze=0 replans=1285 wait=0.016 wall=4s
+[     13s] n=10 p=0.05 seed=0 wink       thr= 637.0/h lat=1129.1s coll=0 deadlocks=0 freeze=0 replans=1266 wait=0.018 wall=4s
+[     18s] n=10 p=0.05 seed=0 wink_bmax  thr= 638.0/h lat=1129.8s coll=0 deadlocks=0 freeze=0 replans=1262 wait=0.019 wall=5s
+[     20s] n=10 p=0.05 seed=1 tpg        thr= 498.0/h lat=1205.0s coll=0 deadlocks=0 freeze=4 replans=263 wait=0.231 wall=2s
+[     22s] n=10 p=0.05 seed=1 btpg       thr= 496.0/h lat=1231.6s coll=0 deadlocks=0 freeze=4 replans=263 wait=0.233 wall=2s
+[     24s] n=10 p=0.05 seed=1 btpg_max   thr= 505.0/h lat=1214.4s coll=0 deadlocks=0 freeze=4 replans=266 wait=0.227 wall=2s
+[     29s] n=10 p=0.05 seed=1 async_tpg  thr= 634.0/h lat=1031.2s coll=0 deadlocks=0 freeze=0 replans=1344 wait=0.025 wall=4s
+[     33s] n=10 p=0.05 seed=1 wink       thr= 639.0/h lat=1031.1s coll=0 deadlocks=0 freeze=0 replans=1312 wait=0.021 wall=4s
+[     37s] n=10 p=0.05 seed=1 wink_bmax  thr= 639.0/h lat=1019.4s coll=0 deadlocks=0 freeze=0 replans=1405 wait=0.026 wall=4s
+[     38s] n=10 p=0.20 seed=0 tpg        thr= 393.0/h lat=1435.6s coll=0 deadlocks=0 freeze=4 replans=208 wait=0.239 wall=1s
+[     39s] n=10 p=0.20 seed=0 btpg       thr= 395.0/h lat=1447.1s coll=0 deadlocks=0 freeze=4 replans=206 wait=0.238 wall=1s
+[     41s] n=10 p=0.20 seed=0 btpg_max   thr= 383.0/h lat=1447.9s coll=0 deadlocks=0 freeze=4 replans=207 wait=0.244 wall=1s
+[     44s] n=10 p=0.20 seed=0 async_tpg  thr= 530.0/h lat=1260.1s coll=0 deadlocks=0 freeze=0 replans=1138 wait=0.029 wall=3s
+[     48s] n=10 p=0.20 seed=0 wink       thr= 532.0/h lat=1266.5s coll=0 deadlocks=0 freeze=0 replans=1275 wait=0.023 wall=4s
+[     53s] n=10 p=0.20 seed=0 wink_bmax  thr= 525.0/h lat=1243.3s coll=0 deadlocks=0 freeze=0 replans=1299 wait=0.029 wall=5s
+[     54s] n=10 p=0.20 seed=1 tpg        thr= 377.0/h lat=1376.2s coll=0 deadlocks=0 freeze=4 replans=203 wait=0.258 wall=1s
+[     55s] n=10 p=0.20 seed=1 btpg       thr= 387.0/h lat=1340.4s coll=0 deadlocks=0 freeze=4 replans=202 wait=0.243 wall=1s
+[     57s] n=10 p=0.20 seed=1 btpg_max   thr= 385.0/h lat=1354.9s coll=0 deadlocks=0 freeze=4 replans=202 wait=0.247 wall=1s
+[     60s] n=10 p=0.20 seed=1 async_tpg  thr= 539.0/h lat=1168.9s coll=0 deadlocks=0 freeze=1 replans=1135 wait=0.029 wall=3s
+[     63s] n=10 p=0.20 seed=1 wink       thr= 534.0/h lat=1147.9s coll=0 deadlocks=0 freeze=1 replans=1265 wait=0.026 wall=3s
+[     66s] n=10 p=0.20 seed=1 wink_bmax  thr= 539.0/h lat=1149.9s coll=0 deadlocks=0 freeze=1 replans=1294 wait=0.024 wall=3s
+[     69s] n=20 p=0.05 seed=0 tpg        thr= 831.0/h lat= 873.4s coll=0 deadlocks=0 freeze=4 replans=255 wait=0.268 wall=3s
+[     71s] n=20 p=0.05 seed=0 btpg       thr= 833.0/h lat= 848.6s coll=0 deadlocks=0 freeze=4 replans=252 wait=0.270 wall=3s
+[     75s] n=20 p=0.05 seed=0 btpg_max   thr= 836.0/h lat= 847.4s coll=0 deadlocks=0 freeze=4 replans=254 wait=0.263 wall=4s
+[     87s] n=20 p=0.05 seed=0 async_tpg  thr=1051.0/h lat= 589.5s coll=0 deadlocks=0 freeze=0 replans=2018 wait=0.042 wall=12s
+[     98s] n=20 p=0.05 seed=0 wink       thr=1046.0/h lat= 594.5s coll=0 deadlocks=0 freeze=0 replans=1961 wait=0.041 wall=11s
+[    113s] n=20 p=0.05 seed=0 wink_bmax  thr=1048.0/h lat= 592.3s coll=0 deadlocks=0 freeze=0 replans=1934 wait=0.036 wall=14s
+[    116s] n=20 p=0.05 seed=1 tpg        thr= 834.0/h lat= 776.9s coll=0 deadlocks=0 freeze=4 replans=250 wait=0.273 wall=3s
+[    119s] n=20 p=0.05 seed=1 btpg       thr= 824.0/h lat= 768.8s coll=0 deadlocks=0 freeze=4 replans=247 wait=0.277 wall=3s
+[    173s] n=20 p=0.05 seed=1 btpg_max   thr= 390.0/h lat= 432.3s coll=0 deadlocks=4 freeze=183 replans=1199 wait=0.582 wall=54s
+[    186s] n=20 p=0.05 seed=1 async_tpg  thr=1040.0/h lat= 508.8s coll=0 deadlocks=0 freeze=1 replans=2057 wait=0.048 wall=13s
+[    198s] n=20 p=0.05 seed=1 wink       thr=1057.0/h lat= 511.8s coll=0 deadlocks=0 freeze=1 replans=2015 wait=0.045 wall=12s
+[    215s] n=20 p=0.05 seed=1 wink_bmax  thr=1059.0/h lat= 492.1s coll=0 deadlocks=0 freeze=1 replans=2031 wait=0.046 wall=17s
+[    218s] n=20 p=0.20 seed=0 tpg        thr= 639.0/h lat=1098.9s coll=0 deadlocks=0 freeze=4 replans=184 wait=0.289 wall=3s
+[    221s] n=20 p=0.20 seed=0 btpg       thr= 637.0/h lat=1115.6s coll=0 deadlocks=0 freeze=4 replans=187 wait=0.291 wall=3s
+[    225s] n=20 p=0.20 seed=0 btpg_max   thr= 635.0/h lat=1112.1s coll=0 deadlocks=0 freeze=4 replans=187 wait=0.295 wall=4s
+[    243s] n=20 p=0.20 seed=0 async_tpg  thr= 859.0/h lat= 826.9s coll=0 deadlocks=0 freeze=0 replans=1737 wait=0.061 wall=17s
+[    260s] n=20 p=0.20 seed=0 wink       thr= 832.0/h lat= 821.3s coll=0 deadlocks=0 freeze=0 replans=1898 wait=0.066 wall=17s
+[    281s] n=20 p=0.20 seed=0 wink_bmax  thr= 852.0/h lat= 792.3s coll=0 deadlocks=0 freeze=0 replans=1798 wait=0.058 wall=21s
+[    284s] n=20 p=0.20 seed=1 tpg        thr= 625.0/h lat=1054.4s coll=0 deadlocks=0 freeze=4 replans=183 wait=0.297 wall=2s
+[    286s] n=20 p=0.20 seed=1 btpg       thr= 636.0/h lat=1052.8s coll=0 deadlocks=0 freeze=4 replans=182 wait=0.299 wall=2s
+[    289s] n=20 p=0.20 seed=1 btpg_max   thr= 640.0/h lat=1020.8s coll=0 deadlocks=0 freeze=4 replans=183 wait=0.293 wall=3s
+[    300s] n=20 p=0.20 seed=1 async_tpg  thr= 870.0/h lat= 730.8s coll=0 deadlocks=0 freeze=1 replans=1764 wait=0.064 wall=11s
+[    312s] n=20 p=0.20 seed=1 wink       thr= 858.0/h lat= 745.9s coll=0 deadlocks=0 freeze=1 replans=1844 wait=0.060 wall=12s
+[    330s] n=20 p=0.20 seed=1 wink_bmax  thr= 843.0/h lat= 775.3s coll=0 deadlocks=0 freeze=1 replans=1887 wait=0.067 wall=18s
+[    407s] n=25 p=0.05 seed=0 tpg        thr= 415.0/h lat= 422.7s coll=0 deadlocks=3 freeze=181 replans=867 wait=0.630 wall=77s
+[    480s] n=25 p=0.05 seed=0 btpg       thr= 482.0/h lat= 413.3s coll=0 deadlocks=3 freeze=215 replans=1171 wait=0.590 wall=73s
+[    116s] n=25 p=0.05 seed=0 btpg_max   thr= 517.0/h lat= 427.9s coll=0 deadlocks=3 freeze=385 replans=1321 wait=0.577 wall=116s
+[    142s] n=25 p=0.05 seed=0 async_tpg  thr=1185.0/h lat= 420.6s coll=0 deadlocks=0 freeze=0 replans=2212 wait=0.060 wall=26s
+[    207s] n=25 p=0.05 seed=0 wink       thr=1192.0/h lat= 419.9s coll=0 deadlocks=0 freeze=0 replans=2213 wait=0.058 wall=65s
+[    267s] n=25 p=0.05 seed=0 wink_bmax  thr=1213.0/h lat= 393.3s coll=0 deadlocks=0 freeze=0 replans=2193 wait=0.045 wall=59s
+[    627s] n=25 p=0.05 seed=1 tpg        thr= 111.0/h lat= 260.8s coll=0 deadlocks=4 freeze=305 replans=2032 wait=0.805 wall=359s
+[    763s] n=25 p=0.05 seed=1 btpg       thr= 452.0/h lat= 353.7s coll=0 deadlocks=3 freeze=299 replans=1146 wait=0.599 wall=136s
+[    971s] n=25 p=0.05 seed=1 btpg_max   thr= 140.0/h lat= 572.9s coll=0 deadlocks=5 freeze=163 replans=1333 wait=0.782 wall=208s
+[   1014s] n=25 p=0.05 seed=1 async_tpg  thr=1196.0/h lat= 341.4s coll=0 deadlocks=0 freeze=0 replans=2291 wait=0.057 wall=43s
+[   1053s] n=25 p=0.05 seed=1 wink       thr=1208.0/h lat= 332.3s coll=0 deadlocks=0 freeze=0 replans=2203 wait=0.054 wall=40s
+[   1113s] n=25 p=0.05 seed=1 wink_bmax  thr=1188.0/h lat= 345.4s coll=0 deadlocks=0 freeze=0 replans=2345 wait=0.067 wall=59s
+[   1356s] n=25 p=0.20 seed=0 tpg        thr= 111.0/h lat= 301.1s coll=0 deadlocks=4 freeze=235 replans=1621 wait=0.655 wall=243s
+[   1513s] n=25 p=0.20 seed=0 btpg       thr= 219.0/h lat= 478.7s coll=0 deadlocks=0 freeze=21 replans=935 wait=0.599 wall=157s
+[   1526s] n=25 p=0.20 seed=0 btpg_max   thr= 640.0/h lat= 902.5s coll=0 deadlocks=0 freeze=4 replans=209 wait=0.355 wall=13s
+[   1562s] n=25 p=0.20 seed=0 async_tpg  thr= 940.0/h lat= 702.2s coll=0 deadlocks=0 freeze=0 replans=2026 wait=0.085 wall=35s
+[   1600s] n=25 p=0.20 seed=0 wink       thr= 940.0/h lat= 730.8s coll=0 deadlocks=0 freeze=0 replans=2112 wait=0.082 wall=38s
+[   1652s] n=25 p=0.20 seed=0 wink_bmax  thr= 952.0/h lat= 709.9s coll=0 deadlocks=0 freeze=0 replans=2003 wait=0.073 wall=52s
+[   1658s] n=25 p=0.20 seed=1 tpg        thr= 716.0/h lat= 938.4s coll=0 deadlocks=0 freeze=4 replans=176 wait=0.323 wall=6s
+[   1806s] n=25 p=0.20 seed=1 btpg       thr= 167.0/h lat= 594.0s coll=0 deadlocks=0 freeze=54 replans=890 wait=0.629 wall=147s
+[   1814s] n=25 p=0.20 seed=1 btpg_max   thr= 727.0/h lat= 908.2s coll=0 deadlocks=0 freeze=4 replans=177 wait=0.314 wall=8s
+[   1852s] n=25 p=0.20 seed=1 async_tpg  thr= 963.0/h lat= 613.4s coll=0 deadlocks=0 freeze=0 replans=2008 wait=0.091 wall=38s
+[   1891s] n=25 p=0.20 seed=1 wink       thr= 961.0/h lat= 611.4s coll=0 deadlocks=0 freeze=0 replans=2018 wait=0.084 wall=40s
+[   1951s] n=25 p=0.20 seed=1 wink_bmax  thr= 960.0/h lat= 619.1s coll=0 deadlocks=0 freeze=0 replans=2134 wait=0.084 wall=59s

@@ -104,6 +104,40 @@ def build_mjcf(wh: Warehouse, n_robots: int, goals: Sequence[int]) -> str:
 """
 
 
+def set_robots(model: mujoco.MjModel, data: mujoco.MjData, n: int, pos: NDArray[np.float64],
+               broken: Sequence[bool], markers: Sequence[tuple[float, float]] = (),
+               colors: Sequence[tuple[float, float, float, float]] | None = None) -> None:
+    """Move the robots (mocap bodies) to ``pos`` (n, 2), colour broken ones red, place
+    collision markers, and run ``mj_forward``. Shared by the offscreen renderer and the
+    live viewer (``scripts/view.py``). ``colors`` overrides the per-robot colours."""
+    for i in range(n):
+        data.mocap_pos[i] = [pos[i, 0], pos[i, 1], 0.0]
+        gid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, f"top{i}")
+        bid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, f"beacon{i}")
+        if broken[i]:
+            col = BROKEN
+        elif colors is not None:
+            col = colors[i]
+        else:
+            col = (*PALETTE[i % len(PALETTE)], 1.0)
+        model.geom_rgba[gid] = col
+        model.geom_rgba[bid] = col
+    for k in range(N_MARKERS):
+        mid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, f"mk{k}")
+        if k < len(markers):
+            data.mocap_pos[n + k] = [markers[k][0], markers[k][1], 0.35]
+            model.geom_rgba[mid, 3] = 0.45
+        else:
+            data.mocap_pos[n + k] = [0.0, 0.0, -5.0]
+            model.geom_rgba[mid, 3] = 0.0
+    mujoco.mj_forward(model, data)
+
+
+def world_xy(wh: Warehouse, cells: Sequence[int]) -> NDArray[np.float64]:
+    """(n, 2) world coordinates of grid cells."""
+    return np.array([_xy(wh, int(c)) for c in cells], dtype=np.float64)
+
+
 @dataclass
 class Scene:
     wh: Warehouse
@@ -129,27 +163,12 @@ class Scene:
     def render(self, pos: NDArray[np.float64], broken: Sequence[bool],
                markers: Sequence[tuple[float, float]] = ()) -> NDArray[np.uint8]:
         """pos: (n, 2) world (x, y) of every robot."""
-        for i in range(self.n):
-            self.data.mocap_pos[i] = [pos[i, 0], pos[i, 1], 0.0]
-            gid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"top{i}")
-            bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"beacon{i}")
-            col = BROKEN if broken[i] else (*PALETTE[i % len(PALETTE)], 1.0)
-            self.model.geom_rgba[gid] = col
-            self.model.geom_rgba[bid] = col
-        for k in range(N_MARKERS):
-            mid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"mk{k}")
-            if k < len(markers):
-                self.data.mocap_pos[self.n + k] = [markers[k][0], markers[k][1], 0.35]
-                self.model.geom_rgba[mid, 3] = 0.45
-            else:
-                self.data.mocap_pos[self.n + k] = [0.0, 0.0, -5.0]
-                self.model.geom_rgba[mid, 3] = 0.0
-        mujoco.mj_forward(self.model, self.data)
+        set_robots(self.model, self.data, self.n, pos, broken, markers)
         self.renderer.update_scene(self.data, camera=self.camera)
         return np.asarray(self.renderer.render(), dtype=np.uint8)
 
     def world(self, cells: Sequence[int]) -> NDArray[np.float64]:
-        return np.array([_xy(self.wh, int(c)) for c in cells], dtype=np.float64)
+        return world_xy(self.wh, cells)
 
     def close(self) -> None:
         self.renderer.close()

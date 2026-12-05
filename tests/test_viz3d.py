@@ -19,3 +19,17 @@ def test_scene_builds_with_one_mocap_body_per_robot():
     data.mocap_pos[2] = [3.0, 4.0, 0.0]
     mujoco.mj_forward(model, data)
     assert tuple(data.xpos[model.body("robot2").id][:2]) == (3.0, 4.0)
+
+
+def test_set_robots_moves_bodies_and_marks_broken_robots_red():
+    import numpy as np
+
+    from fleetsim.viz3d import BROKEN, set_robots
+
+    wh = make_warehouse()
+    model = mujoco.MjModel.from_xml_string(build_mjcf(wh, 3, []))
+    data = mujoco.MjData(model)
+    pos = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+    set_robots(model, data, 3, pos, [False, True, False])
+    assert tuple(data.xpos[model.body("robot1").id][:2]) == (3.0, 4.0)
+    assert tuple(model.geom_rgba[model.geom("top1").id]) == BROKEN

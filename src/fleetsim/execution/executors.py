@@ -11,6 +11,12 @@ All policies are run by :func:`execute` against the same :class:`Disturbances`:
 ``tpg``        Temporal Plan Graph / Action Dependency Graph execution (Hönig et al.).
 ``btpg``       TPG whose passing orders may be switched online (first come, first
                served) when that does not close a cycle; BTPG-style relaxation.
+``btpg_max``   offline BTPG-max: a maximal set of passing orders is marked
+               bidirectional before execution; at run time the robot that is ready
+               first goes first (see :mod:`.btpg_max`).
+``wink``       WinkTPG-style windowed execution: only a W-step window of the plan is
+               committed as a TPG; it is replanned from the actual positions when
+               delays accumulate (see :mod:`.windowed`).
 ``*_repair``   adds local repair around broken robots: after a robot has reported a
                fault for ``patience`` ticks it is treated as an obstacle and only the
                robots that would get stuck behind it are replanned.
@@ -22,6 +28,7 @@ same tick that its previous occupant leaves it (following).
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -34,10 +41,13 @@ from ..mapf.checker import check_paths
 from ..mapf.common import Constraints, Path, first_conflict
 from ..mapf.prioritized import prioritized_plan, reserve
 from ..warehouse import UNREACHABLE, Warehouse
+from .btpg_max import find_bidirectional, group_open, resolve_ready
 from .disturbances import Disturbances
-from .tpg import TemporalPlanGraph
+from .tpg import Pair, TemporalPlanGraph
 
 METHODS = ("naive", "reactive", "tpg", "btpg", "tpg_repair", "btpg_repair")
+TPG_METHODS = ("tpg", "btpg", "btpg_max", "tpg_repair", "btpg_repair", "btpg_max_repair")
+ALL_METHODS = (*METHODS, "btpg_max", "btpg_max_repair", "wink")
 
 
 # ---------------------------------------------------------------------------- results
@@ -58,6 +68,10 @@ class ExecResult:
     replanned_robots: int = 0
     frozen_log: list[tuple[int, frozenset[int]]] = field(default_factory=list)
     unreachable: set[int] = field(default_factory=set)  # goal walled in by a dead robot
+    bidir_pairs: int = 0  # BTPG-max: pair groups marked bidirectional (summed over graphs)
+    reversed_pairs: int = 0  # BTPG-max: bidirectional groups executed in reversed order
+    replans: int = 0  # windowed execution: number of window replans
+    plan_cpu_s: float = 0.0  # windowed execution / BTPG-max: CPU spent planning offline
 
     @property
     def live(self) -> list[int]:
@@ -174,7 +188,7 @@ class TPGPolicy(Policy):
 
     def __init__(self, wh: Warehouse, paths: Sequence[Sequence[int]], goals: Sequence[int],
                  switching: bool = False, repair: bool = False, patience: int = 5,
-                 repair_time_limit: float = 1.0) -> None:
+                 repair_time_limit: float = 1.0, bidir_max: bool = False) -> None:
         self.wh = wh
         self.goals = list(goals)
         self.g = TemporalPlanGraph(paths)
@@ -183,7 +197,16 @@ class TPGPolicy(Policy):
         self.repair = repair
         self.patience = patience
         self.repair_time_limit = repair_time_limit
-        self.name = ("btpg" if switching else "tpg") + ("_repair" if repair else "")
+        self.bidir_max = bidir_max
+        base = "btpg_max" if bidir_max else ("btpg" if switching else "tpg")
+        self.name = base + ("_repair" if repair else "")
+        self.bidir: list[list[Pair]] = []
+        self.bidir_pairs = 0
+        self.reversed_pairs = 0
+        self.plan_cpu_s = 0.0
+        self._resolved: set[int] = set()
+        if bidir_max:
+            self._set_bidir()
         self.fault_run = [0] * self.g.n
         self.frozen: set[int] = set()
         self.retry_at: int | None = None
@@ -195,6 +218,38 @@ class TPGPolicy(Policy):
         self.replanned_robots = 0
         self.frozen_log: list[tuple[int, frozenset[int]]] = []
         self._wh_cache: dict[frozenset[int], Warehouse] = {}
+
+    # -------------------------------------------------------------- BTPG-max
+    def _set_bidir(self) -> None:
+        c0 = time.process_time()
+        self.bidir = find_bidirectional(self.g)
+        self.plan_cpu_s += time.process_time() - c0
+        self.bidir_pairs += len(self.bidir)
+        self._resolved = set()
+
+    def _ready(self, stalled: Sequence[bool] | NDArray[np.bool_]) -> list[bool]:
+        """Robots that try to move this tick and whose *fixed* dependencies are met."""
+        g, done = self.g, self.done
+        open_pairs = {id(p) for grp in self.bidir if group_open(grp, done) for p in grp}
+        out = []
+        for j in range(g.n):
+            if stalled[j] or done[j] >= g.n_actions(j):
+                out.append(False)
+                continue
+            ok = all(done[p.leave[0]] >= p.leave[1] for p in g.gate.get((j, done[j] + 1), ())
+                     if id(p) not in open_pairs)
+            out.append(ok)
+        return out
+
+    def _resolve_bidir(self, stalled: NDArray[np.bool_]) -> None:
+        resolve_ready(self.g, self.bidir, self.done, self._ready(stalled))
+
+    def _count_resolved(self) -> None:
+        for n, grp in enumerate(self.bidir):
+            if n in self._resolved or group_open(grp, self.done):
+                continue
+            self._resolved.add(n)
+            self.reversed_pairs += grp[0].switched
 
     # -------------------------------------------------------------- state helpers
     def positions(self) -> list[int]:
@@ -278,8 +333,12 @@ class TPGPolicy(Policy):
                 self._repair(t)
         if self.switching:
             self._try_switch(stalled)
+        if self.bidir:
+            self._resolve_bidir(stalled)
         for j in self.move_set(self.done, stalled):
             self.done[j] += 1
+        if self.bidir:
+            self._count_resolved()
 
     # -------------------------------------------------------------- local repair
     def _blocked_wh(self, cells: frozenset[int]) -> Warehouse:
@@ -376,6 +435,8 @@ class TPGPolicy(Policy):
             return
         self.g = graph
         self.done = [0] * n
+        if self.bidir_max:
+            self._set_bidir()
 
     def _global_replan(self, wh_b: Warehouse, pos: Sequence[int], target) -> list[Path] | None:  # type: ignore[no-untyped-def]
         live = [i for i in range(self.g.n) if i not in self.frozen]
@@ -407,9 +468,15 @@ def make_policy(method: str, wh: Warehouse, paths: Sequence[Sequence[int]],
         return ClockPolicy(paths, reactive=False)
     if method == "reactive":
         return ClockPolicy(paths, reactive=True)
-    if method in ("tpg", "btpg", "tpg_repair", "btpg_repair"):
-        return TPGPolicy(wh, paths, goals, switching=method.startswith("btpg"),
-                         repair=method.endswith("_repair"), patience=patience)
+    if method in TPG_METHODS:
+        bmax = method.startswith("btpg_max")
+        return TPGPolicy(wh, paths, goals, switching=method.startswith("btpg") and not bmax,
+                         repair=method.endswith("_repair"), patience=patience,
+                         bidir_max=bmax)
+    if method == "wink":
+        from .windowed import WindowedTPGPolicy
+
+        return WindowedTPGPolicy(wh, paths, goals, patience=patience)
     raise ValueError(f"unknown method {method!r}")
 
 
@@ -458,6 +525,10 @@ def execute(method: str, wh: Warehouse, paths: Sequence[Sequence[int]],
         res.repair_failures = pol.repair_failures
         res.replanned_robots = pol.replanned_robots
         res.frozen_log = pol.frozen_log
+        res.bidir_pairs = pol.bidir_pairs
+        res.reversed_pairs = pol.reversed_pairs
+        res.plan_cpu_s = pol.plan_cpu_s
+        res.replans = getattr(pol, "replans", 0)
     res.unreachable = unreachable
     return res
 
